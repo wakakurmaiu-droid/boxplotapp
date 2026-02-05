@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Pembuat Box Plot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .math-step {
+            border-left: 4px solid #6366f1;
+            padding-left: 1rem;
+            margin-bottom: 1rem;
+            background-color: #f8fafc;
+            padding: 1rem;
+            border-radius: 0 0.5rem 0.5rem 0;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen font-sans text-slate-800">
+
+    <!-- Header -->
+    <header class="bg-indigo-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-6">
+            <h1 class="text-3xl font-bold text-center">Generator Box Plot Statistik</h1>
+            <p class="text-center text-indigo-200 mt-2">Masukkan data nilai dan frekuensi untuk analisis otomatis</p>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 max-w-5xl">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Panel Kiri: Input Data -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-xl shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-4 text-indigo-700 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 5h14a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                        Input Data
+                    </h2>
+                    
+                    <div class="overflow-x-auto mb-4">
+                        <table class="w-full text-sm text-left" id="dataTable">
+                            <thead class="text-xs text-white uppercase bg-indigo-500">
+                                <tr>
+                                    <th scope="col" class="px-4 py-3 rounded-tl-lg">Nilai (x)</th>
+                                    <th scope="col" class="px-4 py-3">Frekuensi (f)</th>
+                                    <th scope="col" class="px-2 py-3 rounded-tr-lg text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                                <!-- Baris awal -->
+                                <tr class="bg-white border-b hover:bg-slate-50 transition">
+                                    <td class="px-2 py-2">
+                                        <input type="number" class="val-input w-full bg-slate-50 border border-slate-300 rounded p-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="0">
+                                    </td>
+                                    <td class="px-2 py-2">
+                                        <input type="number" class="freq-input w-full bg-slate-50 border border-slate-300 rounded p-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="0" min="1">
+                                    </td>
+                                    <td class="px-2 py-2 text-center">
+                                        <button onclick="deleteRow(this)" class="text-red-500 hover:text-red-700 disabled:opacity-30" disabled>
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <button onclick="addRow()" class="w-full py-2 px-4 border-2 border-dashed border-indigo-300 text-indigo-600 rounded-lg hover:bg-indigo-50 transition mb-6 flex items-center justify-center font-medium">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd" /></svg>
+                        Tambah Baris
+                    </button>
+
+                    <div class="space-y-3">
+                        <button onclick="generateBoxPlot()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg shadow transition transform hover:scale-[1.02]">
+                            Tampilkan Box Plot
+                        </button>
+                        
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="showCalculation()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-semibold py-2 px-4 rounded-lg shadow transition">
+                                PENGHITUNGAN
+                            </button>
+                            <button onclick="showExplanation()" class="bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2 px-4 rounded-lg shadow transition">
+                                PENJELASAN
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Kanan: Output -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <!-- Container Chart -->
+                <div id="chartContainer" class="bg-white rounded-xl shadow-md p-6 hidden fade-in">
+                    <h2 class="text-xl font-semibold mb-2 text-slate-700">Visualisasi Box Plot</h2>
+                    <div id="plotDiv" class="w-full h-[400px]"></div>
+                </div>
+
+                <!-- Container Penjelasan Rumus (Awalnya Sembunyi) -->
+                <div id="explanationContainer" class="bg-white rounded-xl shadow-md p-6 hidden fade-in border-t-4 border-amber-500">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-bold text-amber-600">Penjelasan Rumus Box Plot</h2>
+                        <button onclick="hideSection('explanationContainer')" class="text-slate-400 hover:text-slate-600">&times;</button>
+                    </div>
+                    
+                    <div class="prose max-w-none text-slate-700">
+                        <p class="mb-4">Box Plot (Diagram Kotak Garis) adalah metode grafis untuk menggambarkan kumpulan data numerik berdasarkan kuartilnya.</p>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-amber-50 p-4 rounded-lg">
+                                <h3 class="font-bold text-amber-800 mb-2">1. Kuartil (Q)</h3>
+                                <ul class="list-disc ml-5 space-y-1 text-sm">
+                                    <li><strong>Q1 (Kuartil Bawah):</strong> Nilai tengah antara nilai terkecil dan median. Membagi 25% data bawah.</li>
+                                    <li><strong>Q2 (Median):</strong> Nilai tengah dari seluruh data.</li>
+                                    <li><strong>Q3 (Kuartil Atas):</strong> Nilai tengah antara median dan nilai terbesar. Membagi 25% data atas.</li>
+                                </ul>
+                            </div>
+                            <div class="bg-amber-50 p-4 rounded-lg">
+                                <h3 class="font-bold text-amber-800 mb-2">2. Penyebaran & Outlier</h3>
+                                <ul class="list-disc ml-5 space-y-1 text-sm">
+                                    <li><strong>IQR (Jangkauan Interkuartil):</strong> \( IQR = Q3 - Q1 \)</li>
+                                    <li><strong>Pagar Bawah:</strong> \( Q1 - 1.5 \times IQR \)</li>
+                                    <li><strong>Pagar Atas:</strong> \( Q3 + 1.5 \times IQR \)</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Container Perhitungan Detail (Awalnya Sembunyi) -->
+                <div id="calculationContainer" class="bg-white rounded-xl shadow-md p-6 hidden fade-in border-t-4 border-emerald-500">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-bold text-emerald-600">Rincian Penghitungan</h2>
+                        <button onclick="hideSection('calculationContainer')" class="text-slate-400 hover:text-slate-600">&times;</button>
+                    </div>
+                    <div id="calcContent" class="space-y-4">
+                        <!-- Konten dinamis akan masuk di sini -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <footer class="text-center py-6 text-slate-400 text-sm">
+        <p>Dibuat dengan HTML, Tailwind CSS, & Plotly.js</p>
+    </footer>
+
+    <script>
+        // State Global
+        let rawData = [];
+        let stats = {};
+
+        // Inisialisasi: Tambah baris kosong jika perlu
+        document.addEventListener('DOMContentLoaded', () => {
+             // Baris pertama sudah ada di HTML
+        });
+
+        // 1. Fungsi Manajemen Tabel
+        function addRow() {
+            const tbody = document.getElementById('tableBody');
+            const row = document.createElement('tr');
+            row.className = "bg-white border-b hover:bg-slate-50 transition";
+            row.innerHTML = `
+                <td class="px-2 py-2">
+                    <input type="number" class="val-input w-full bg-slate-50 border border-slate-300 rounded p-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="0">
+                </td>
+                <td class="px-2 py-2">
+                    <input type="number" class="freq-input w-full bg-slate-50 border border-slate-300 rounded p-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="0" min="1">
+                </td>
+                <td class="px-2 py-2 text-center">
+                    <button onclick="deleteRow(this)" class="text-red-500 hover:text-red-700 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(row);
+            updateDeleteButtons();
+        }
+
+        function deleteRow(btn) {
+            const row = btn.closest('tr');
+            const tbody = document.getElementById('tableBody');
+            if (tbody.rows.length > 1) {
+                row.remove();
+                updateDeleteButtons();
+            }
+        }
+
+        function updateDeleteButtons() {
+            const rows = document.querySelectorAll('#tableBody tr');
+            rows.forEach(row => {
+                const btn = row.querySelector('button');
+                if (rows.length === 1) {
+                    btn.disabled = true;
+                    btn.classList.add('opacity-30');
+                } else {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-30');
+                }
+            });
+        }
+
+        // 2. Fungsi Ekstraksi & Statistik
+        function processData() {
+            const vals = document.getElementsByClassName('val-input');
+            const freqs = document.getElementsByClassName('freq-input');
+            let data = [];
+
+            for (let i = 0; i < vals.length; i++) {
+                const v = parseFloat(vals[i].value);
+                const f = parseInt(freqs[i].value);
+
+                if (!isNaN(v) && !isNaN(f) && f > 0) {
+                    for (let j = 0; j < f; j++) {
+                        data.push(v);
+                    }
+                }
+            }
+            // Sort Ascending
+            data.sort((a, b) => a - b);
+            return data;
+        }
+
+        function calculateStats(data) {
+            const n = data.length;
+            if (n === 0) return null;
+
+            const min = data[0];
+            const max = data[n - 1];
+            
+            // Helper Median
+            const getMedian = (arr) => {
+                const mid = Math.floor(arr.length / 2);
+                if (arr.length % 2 !== 0) return arr[mid];
+                return (arr[mid - 1] + arr[mid]) / 2;
+            };
+
+            const q2 = getMedian(data);
+            
+            // Split data untuk Q1 dan Q3
+            // Metode standar sekolah: Jika ganjil, median tidak diikutkan di kedua belahan
+            let lowerHalf, upperHalf;
+            const midIndex = Math.floor(n / 2);
+
+            if (n % 2 === 0) {
+                lowerHalf = data.slice(0, midIndex);
+                upperHalf = data.slice(midIndex);
+            } else {
+                lowerHalf = data.slice(0, midIndex);
+                upperHalf = data.slice(midIndex + 1);
+            }
+
+            const q1 = getMedian(lowerHalf);
+            const q3 = getMedian(upperHalf);
+            const iqr = q3 - q1;
+            const lowerFence = q1 - (1.5 * iqr);
+            const upperFence = q3 + (1.5 * iqr);
+
+            return { n, min, max, q1, q2, q3, iqr, lowerFence, upperFence, data, lowerHalf, upperHalf };
+        }
+
+        // 3. Logika Utama
+        function generateBoxPlot() {
+            rawData = processData();
+            
+            if (rawData.length < 3) {
+                alert("Mohon masukkan data yang valid (minimal total frekuensi 3).");
+                return;
+            }
+
+            stats = calculateStats(rawData);
+
+            // Tampilkan Container Chart
+            const chartContainer = document.getElementById('chartContainer');
+            chartContainer.classList.remove('hidden');
+
+            // Gambar dengan Plotly
+            const trace = {
+                y: rawData,
+                type: 'box',
+                name: 'Dataset',
+                boxpoints: 'all', // Tampilkan semua titik
+                jitter: 0.3,
+                pointpos: -1.8,
+                marker: { color: '#6366f1' },
+                line: { color: '#4338ca' }
+            };
+
+            const layout = {
+                title: 'Box Plot Data Anda',
+                yaxis: { title: 'Nilai' },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                font: { family: 'sans-serif' }
+            };
+
+            const config = { responsive: true };
+
+            Plotly.newPlot('plotDiv', [trace], layout, config);
+            
+            // Reset tampilan perhitungan jika data berubah
+            document.getElementById('calculationContainer').classList.add('hidden');
+        }
+
+        // 4. Penjelasan Rumus
+        function showExplanation() {
+            const container = document.getElementById('explanationContainer');
+            container.classList.remove('hidden');
+            // Scroll ke element
+            container.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 5. Rincian Penghitungan
+        function showCalculation() {
+            if (!stats || !stats.data) {
+                alert("Silakan klik 'Tampilkan Box Plot' terlebih dahulu untuk memproses data.");
+                return;
+            }
+
+            const container = document.getElementById('calculationContainer');
+            const content = document.getElementById('calcContent');
+            
+            // Format data array untuk display (dipotong jika terlalu panjang)
+            const displayData = stats.data.length > 20 
+                ? stats.data.slice(0, 10).join(', ') + ' ... ' + stats.data.slice(-5).join(', ')
+                : stats.data.join(', ');
+
+            const displayLower = stats.lowerHalf.join(', ');
+            const displayUpper = stats.upperHalf.join(', ');
+
+            content.innerHTML = `
+                <div class="math-step">
+                    <h3 class="font-bold text-lg mb-2">Langkah 1: Mengurutkan Data</h3>
+                    <p>Total Frekuensi (n) = <strong>${stats.n}</strong></p>
+                    <p class="font-mono text-sm bg-white p-2 border rounded mt-1 overflow-x-auto whitespace-nowrap">${displayData}</p>
+                    <p class="text-sm mt-1 text-slate-500">Nilai Min: ${stats.min}, Nilai Max: ${stats.max}</p>
+                </div>
+
+                <div class="math-step">
+                    <h3 class="font-bold text-lg mb-2">Langkah 2: Mencari Q2 (Median)</h3>
+                    <p>Karena n = ${stats.n} (${stats.n % 2 === 0 ? 'Genap' : 'Ganjil'}), Median adalah nilai tengah.</p>
+                    <p class="text-xl mt-2 font-bold text-indigo-600">Q2 = ${stats.q2}</p>
+                </div>
+
+                <div class="math-step">
+                    <h3 class="font-bold text-lg mb-2">Langkah 3: Mencari Q1 (Kuartil Bawah)</h3>
+                    <p>Ambil data setengah bagian bawah (kiri dari median):</p>
+                    <p class="font-mono text-xs text-slate-500 mb-1">[${displayLower}]</p>
+                    <p>Cari nilai tengah dari data tersebut.</p>
+                    <p class="text-xl mt-2 font-bold text-indigo-600">Q1 = ${stats.q1}</p>
+                </div>
+
+                <div class="math-step">
+                    <h3 class="font-bold text-lg mb-2">Langkah 4: Mencari Q3 (Kuartil Atas)</h3>
+                    <p>Ambil data setengah bagian atas (kanan dari median):</p>
+                    <p class="font-mono text-xs text-slate-500 mb-1">[${displayUpper}]</p>
+                    <p>Cari nilai tengah dari data tersebut.</p>
+                    <p class="text-xl mt-2 font-bold text-indigo-600">Q3 = ${stats.q3}</p>
+                </div>
+
+                <div class="math-step border-l-emerald-500 bg-emerald-50">
+                    <h3 class="font-bold text-lg mb-2">Langkah 5: IQR & Pagar</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <p class="font-semibold">Interquartile Range (IQR)</p>
+                            <p>\\( IQR = Q3 - Q1 \\)</p>
+                            <p>\\( IQR = ${stats.q3} - ${stats.q1} = \\mathbf{${stats.iqr}} \\)</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Pagar (Batas Outlier)</p>
+                            <p class="text-sm">Bawah: \\( ${stats.q1} - 1.5(${stats.iqr}) = \\mathbf{${stats.lowerFence}} \\)</p>
+                            <p class="text-sm">Atas: \\( ${stats.q3} + 1.5(${stats.iqr}) = \\mathbf{${stats.upperFence}} \\)</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            container.classList.remove('hidden');
+            // Render ulang LaTeX jika diperlukan
+            if (window.MathJax) {
+                MathJax.typesetPromise();
+            }
+            container.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function hideSection(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+    </script>
+</body>
+</html>
